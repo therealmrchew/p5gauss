@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triangle Numbers &amp; Gauss's Trick</title>
+<style>
+  :root{
+    --chalkboard:#1F4034;
+    --chalkboard-line:#2E5B49;
+    --paper:#FBF6E9;
+    --paper-edge:#EDE3C8;
+    --ink:#263A33;
+    --ink-light:#5B6B63;
+    --num1:#EDEAE0;
+    --num2:#E0473F;
+    --num3:#8FC93E;
+    --num4:#A15FC9;
+    --num5:#F0BD3C;
+    --num6:#2E7D4F;
+    --num7:#3B3A38;
+    --num8:#8B5A2E;
+    --num9:#3B76C9;
+    --num10:#EE8B2A;
+    --twin:#EE8B2A;
+    --good:#2E7D4F;
+    --bad:#C0392B;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+    background-color:var(--chalkboard);
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,0.035) 0, transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(255,255,255,0.03) 0, transparent 45%),
+      radial-gradient(circle at 60% 10%, rgba(255,255,255,0.025) 0, transparent 35%);
+    padding:28px 14px 60px;
+  }
+
+  .board{display:flex; justify-content:center;}
+
+  .paper{
+    position:relative;
+    width:100%;
+    max-width:900px;
+    background:var(--paper);
+    border-radius:12px;
+    box-shadow:0 24px 48px rgba(0,0,0,0.38);
+    padding:30px 34px 40px;
+    transform:rotate(-0.35deg);
+  }
+  .paper::before{
+    content:"";
+    position:absolute; top:0; bottom:0; left:56px;
+    width:2px; background:rgba(190,70,70,0.28);
+    pointer-events:none;
+  }
+
+  .tape{
+    position:absolute; top:-14px; width:78px; height:26px;
+    background:rgba(240,189,60,0.55);
+    border:1px solid rgba(0,0,0,0.06);
+    box-shadow:0 2px 4px rgba(0,0,0,0.15);
+  }
+  .tape-left{left:36px; transform:rotate(-6deg);}
+  .tape-right{right:36px; transform:rotate(5deg);}
+
+  header.sheet-header{position:relative; z-index:1; margin-bottom:10px;}
+  .title-row{display:flex; align-items:center; gap:12px;}
+  .title-row h1{
+    margin:0; font-size:clamp(24px,4vw,34px); line-height:1.15;
+    font-weight:800; letter-spacing:-0.01em;
+  }
+  .subtitle{margin:6px 0 2px; color:var(--ink-light); font-size:16px; max-width:62ch;}
+  .heuristic-tag{
+    display:inline-block; margin-top:8px; font-size:13px; font-weight:700;
+    color:var(--ink); background:var(--paper-edge); padding:4px 10px;
+    border-radius:6px; border:1px solid rgba(0,0,0,0.08);
+  }
+
+  nav.tabs{
+    display:flex; gap:6px; margin:22px 0 0; overflow-x:auto;
+    padding-bottom:2px; position:relative; z-index:1;
+  }
+  .tab-btn{
+    flex:0 0 auto; border:none; cursor:pointer; font-family:inherit;
+    font-weight:700; font-size:14px; color:var(--ink-light);
+    background:var(--paper-edge); padding:10px 16px;
+    border-radius:10px 10px 0 0; white-space:nowrap;
+    border-bottom:4px solid transparent;
+    transition:transform .15s ease, color .15s ease;
+  }
+  .tab-btn:hover{transform:translateY(-2px); color:var(--ink);}
+  .tab-btn.active{
+    background:var(--paper); color:var(--ink);
+    border-bottom:4px solid var(--num9);
+  }
+  .tab-btn:focus-visible, button:focus-visible, input:focus-visible{
+    outline:3px solid var(--num9); outline-offset:2px;
+  }
+
+  .n-control{
+    display:none; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--paper); border:1px solid var(--paper-edge);
+    border-top:none; border-radius:0 0 10px 10px;
+    padding:12px 16px; margin-bottom:18px; position:relative; z-index:0;
+  }
+  .n-control.visible{display:flex;}
+  .n-control-label{font-weight:700; font-size:14px;}
+  .n-btn{
+    width:30px; height:30px; border-radius:50%; border:2px solid var(--ink);
+    background:var(--paper); font-size:17px; font-weight:800; cursor:pointer;
+    line-height:1; color:var(--ink);
+  }
+  .n-btn:hover{background:var(--paper-edge);}
+  #nSlider{flex:1; min-width:120px; accent-color:var(--num9);}
+  .n-value{
+    min-width:28px; text-align:center; font-weight:800; font-size:18px;
+    background:var(--num5); border-radius:6px; padding:2px 8px;
+  }
+
+  main{position:relative; z-index:1;}
+  .panel{display:none;}
+  .panel.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+
+  h2{font-size:21px; margin:4px 0 4px;}
+  .panel-sub{color:var(--ink-light); margin:0 0 18px; max-width:64ch;}
+
+  /* ---------- Intro ---------- */
+  .gallery{display:flex; gap:22px; flex-wrap:wrap; margin:18px 0 22px;}
+  .gallery-item{text-align:center;}
+  .gallery-item .dot-triangle{gap:3px;}
+  .gallery-item .dot-row{gap:3px;}
+  .gallery-item .dot{width:12px; height:12px;}
+  .gallery-item p{margin:8px 0 0; font-size:13px; font-weight:700;}
+
+  .callout{
+    display:flex; gap:14px; align-items:flex-start;
+    background:var(--paper-edge); border-radius:10px; padding:16px 18px;
+    margin:18px 0 22px;
+  }
+  .callout svg{flex:0 0 auto;}
+  .callout p{margin:0; line-height:1.55;}
+
+  .primary-btn{
+    border:none; cursor:pointer; font-family:inherit; font-weight:800;
+    font-size:15px; color:#fff; background:var(--num6);
+    padding:12px 22px; border-radius:10px;
+    box-shadow:0 4px 0 rgba(0,0,0,0.2);
+    transition:transform .1s ease;
+  }
+  .primary-btn:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,0.2);}
+  .secondary-btn{
+    border:2px solid var(--ink); cursor:pointer; font-family:inherit; font-weight:700;
+    font-size:14px; color:var(--ink); background:var(--paper);
+    padding:9px 16px; border-radius:8px;
+  }
+  .secondary-btn:hover{background:var(--paper-edge);}
+  .secondary-btn:disabled{opacity:0.35; cursor:not-allowed;}
+
+  /* ---------- Build (concrete) ---------- */
+  .build-stage{display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start; margin-top:6px;}
+  .dot-scroll{overflow-x:auto; padding:10px 4px 4px; flex:1; min-width:220px;}
+  .dot-triangle{display:flex; flex-direction:column; align-items:flex-start; gap:8px;}
+  .dot-row{display:flex; gap:8px;}
+  .dot{
+    width:30px; height:30px; border-radius:50%;
+    border:2px solid rgba(0,0,0,0.22);
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,0.13), 0 2px 3px rgba(0,0,0,0.18);
+  }
+  .dot.pop{animation:popIn .3s cubic-bezier(.34,1.56,.64,1) both;}
+  @keyframes popIn{from{transform:scale(0);} to{transform:scale(1);}}
+
+  .build-info{flex:1; min-width:230px;}
+  .equation{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:19px; font-weight:800; margin-bottom:16px;}
+  .equation .chip{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:34px; height:34px; padding:0 6px; border-radius:8px;
+    border:2px solid rgba(0,0,0,0.22); color:#fff; text-shadow:0 1px 1px rgba(0,0,0,0.35);
+  }
+  .equation .plus, .equation .eq{color:var(--ink-light); font-size:16px;}
+  .equation .result{
+    min-width:44px; height:38px; padding:0 8px; display:inline-flex; align-items:center; justify-content:center;
+    background:var(--ink); color:#fff; border-radius:8px; font-size:20px;
+  }
+
+  .formula-strip{
+    margin-top:16px; padding:14px 16px; background:var(--paper-edge);
+    border-radius:10px; font-size:15px; line-height:1.6;
+  }
+  .formula-strip b{font-size:17px;}
+
+  /* ---------- Shape (pictorial: bar model) ---------- */
+  .shape-dims{display:flex; gap:16px; align-items:flex-start; overflow-x:auto; padding:24px 4px 8px;}
+  .dim-left{
+    flex:0 0 auto; border-right:2px solid var(--ink); position:relative;
+    display:flex; align-items:center; justify-content:center; width:26px;
+  }
+  .dim-left::before, .dim-left::after{
+    content:""; position:absolute; right:-4px; width:10px; height:2px; background:var(--ink);
+  }
+  .dim-left::before{top:0;} .dim-left::after{bottom:0;}
+  .dim-left span{writing-mode:vertical-rl; transform:rotate(180deg); font-weight:800; font-size:13px; white-space:nowrap;}
+
+  .bars-col{flex:0 0 auto;}
+  .dim-top{
+    border-bottom:2px solid var(--ink); position:relative; height:18px; margin-bottom:10px;
+    visibility:hidden;
+  }
+  .dim-top.show{visibility:visible;}
+  .dim-top::before, .dim-top::after{
+    content:""; position:absolute; bottom:-4px; width:2px; height:10px; background:var(--ink);
+  }
+  .dim-top::before{left:0;} .dim-top::after{right:0;}
+  .dim-top span{position:absolute; left:50%; top:-22px; transform:translateX(-50%); font-weight:800; font-size:13px; white-space:nowrap;}
+
+  .bar-row{display:flex; align-items:center; height:30px; margin-bottom:6px;}
+  .bar-seg{
+    height:30px; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:800; font-size:13px; text-shadow:0 1px 1px rgba(0,0,0,0.35);
+    border:2px solid rgba(0,0,0,0.2); border-right:none;
+  }
+  .bar-seg:last-child{border-right:2px solid rgba(0,0,0,0.2);}
+  .bar-seg.twin{width:0; overflow:hidden; transition:width .5s cubic-bezier(.3,.9,.4,1);}
+
+  #shapeSummary{
+    margin-top:16px; padding:14px 16px; background:var(--paper-edge); border-radius:10px;
+    font-size:15px; line-height:1.7; display:none;
+  }
+  #shapeSummary b{font-size:16px;}
+  .shape-controls{margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;}
+
+  /* ---------- Pair (abstract) ---------- */
+  #pairInstruction{
+    background:var(--paper-edge); border-radius:10px; padding:12px 16px;
+    margin-bottom:16px; font-size:15px; min-height:24px;
+  }
+  .pair-grid-wrap{display:grid; gap:8px; justify-content:start; overflow-x:auto; padding:4px 4px 10px;}
+  .num-row{display:contents;}
+  .num-box{
+    height:38px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:16px; color:#fff; border:2px solid rgba(0,0,0,0.22);
+    text-shadow:0 1px 1px rgba(0,0,0,0.35);
+  }
+  .num-box.reversed{opacity:0; animation:slideFade .35s ease forwards;}
+  @keyframes slideFade{from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:translateY(0);}}
+  .num-box.sum{
+    background:var(--paper); color:var(--ink); border:2px dashed var(--num9);
+    text-shadow:none; opacity:0; animation:slideFade .3s ease forwards;
+  }
+
+  .pair-lines p{
+    margin:0 0 10px; font-size:16px; opacity:0; animation:slideFade .3s ease forwards;
+  }
+  .pair-lines b{font-size:17px;}
+
+  .step-controls{
+    display:flex; align-items:center; gap:12px; margin-top:18px; flex-wrap:wrap;
+  }
+  #pairStepIndicator{font-size:13px; color:var(--ink-light); font-weight:700;}
+
+  /* ---------- Challenge ---------- */
+  #challengeQuestion{font-size:19px; font-weight:800; margin:6px 0 16px;}
+  .challenge-answer-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+  #challengeInput{
+    width:110px; height:42px; font-size:18px; font-weight:700; text-align:center;
+    border:2px solid var(--ink); border-radius:8px; font-family:inherit;
+  }
+  .feedback{min-height:24px; font-weight:700; margin-bottom:10px;}
+  .feedback.correct{color:var(--good);}
+  .feedback.wrong{color:var(--bad);}
+  #scoreBoard{font-size:14px; color:var(--ink-light); margin-bottom:16px;}
+  #challengeReveal{display:none; margin-top:14px; padding:14px 16px; background:var(--paper-edge); border-radius:10px;}
+  #challengeReveal .dot-triangle{gap:5px; margin-bottom:10px;}
+  #challengeReveal .dot-row{gap:5px;}
+  #challengeReveal .dot{width:16px; height:16px;}
+  .challenge-controls{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;}
+
+  .confetti{
+    position:fixed; top:-12px; width:9px; height:9px; z-index:999;
+    animation:fall linear forwards; pointer-events:none;
+  }
+  @keyframes fall{
+    to{transform:translateY(100vh) rotate(360deg); opacity:0.2;}
+  }
+
+  @media (max-width:600px){
+    .paper{padding:22px 16px 30px;}
+    .title-row h1{font-size:22px;}
+    .tab-btn{font-size:12.5px; padding:9px 12px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="board">
+  <div class="paper">
+    <div class="tape tape-left" aria-hidden="true"></div>
+    <div class="tape tape-right" aria-hidden="true"></div>
+
+    <header class="sheet-header">
+      <div class="title-row">
+        <svg width="50" height="46" viewBox="0 0 60 54" aria-hidden="true">
+          <polygon points="30,2 58,50 2,50" fill="#F0BD3C" stroke="#263A33" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="22" cy="36" r="3.2" fill="#263A33"/>
+          <circle cx="38" cy="36" r="3.2" fill="#263A33"/>
+          <path d="M21 43 Q30 49 39 43" stroke="#263A33" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>
+        <h1>Triangle Numbers &amp; Gauss's Trick</h1>
+      </div>
+      <p class="subtitle">Work out any triangle number without counting every block, one by one.</p>
+      <span class="heuristic-tag">Heuristic focus: Look for a pattern</span>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-target="panel-intro">Start Here</button>
+      <button class="tab-btn" data-target="panel-build">1. Count the Blocks</button>
+      <button class="tab-btn" data-target="panel-shape">2. See the Picture</button>
+      <button class="tab-btn" data-target="panel-pair">3. Gauss's Trick</button>
+      <button class="tab-btn" data-target="panel-challenge">4. Your Turn</button>
+    </nav>
+
+    <div class="n-control" id="nControl">
+      <span class="n-control-label">Rows (n):</span>
+      <button class="n-btn" id="nMinus" aria-label="Decrease n">−</button>
+      <input type="range" id="nSlider" min="1" max="10" value="5">
+      <button class="n-btn" id="nPlus" aria-label="Increase n">+</button>
+      <span class="n-value" id="nValueLabel">5</span>
+    </div>
+
+    <main>
+
+      <!-- INTRO -->
+      <section id="panel-intro" class="panel active">
+        <h2>What is a triangle number?</h2>
+        <p class="panel-sub">Stack rows of blocks: 1, then 2, then 3, and so on. If the blocks pile up into a triangle, the total is called a triangle number.</p>
+        <div class="gallery" id="introGallery"></div>
+
+        <div class="callout">
+          <svg width="46" height="46" viewBox="0 0 60 60" aria-hidden="true">
+            <circle cx="30" cy="30" r="28" fill="#3B76C9" stroke="#263A33" stroke-width="3"/>
+            <circle cx="22" cy="28" r="3" fill="#fff"/>
+            <circle cx="38" cy="28" r="3" fill="#fff"/>
+            <path d="M20 38 Q30 45 40 38" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </svg>
+          <p>A young student named Carl Friedrich Gauss was once asked by his teacher to add every number from 1 to 100. While his classmates counted one by one, Gauss spotted a pattern in pairs and found the answer in under a minute. Let's discover his trick for ourselves!</p>
+        </div>
+
+        <button class="primary-btn" id="startBuildingBtn">Start building blocks</button>
+      </section>
+
+      <!-- BUILD (concrete) -->
+      <section id="panel-build" class="panel">
+        <h2>Count the blocks</h2>
+        <p class="panel-sub">Drag the slider to grow the triangle. Each row has one more block than the row above it.</p>
+        <div class="build-stage">
+          <div class="dot-scroll"><div id="dotTriangleContainer" class="dot-triangle"></div></div>
+          <div class="build-info">
+            <div class="equation" id="buildEquation"></div>
+            <div class="formula-strip" id="buildFormulaStrip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHAPE (pictorial: bar model) -->
+      <section id="panel-shape" class="panel">
+        <h2>See the picture</h2>
+        <p class="panel-sub">Each row is drawn as a bar. Add a second, upside-down triangle next to it — watch what shape appears.</p>
+        <div class="shape-dims">
+          <div class="dim-left" id="dimLeft"><span id="dimLeftLabel"></span></div>
+          <div class="bars-col">
+            <div class="dim-top" id="dimTop"><span id="dimTopLabel"></span></div>
+            <div id="barRows"></div>
+          </div>
+        </div>
+        <div class="shape-controls">
+          <button class="primary-btn" id="combineBtn">Add the twin triangle</button>
+        </div>
+        <div id="shapeSummary"></div>
+      </section>
+
+      <!-- PAIR (abstract) -->
+      <section id="panel-pair" class="panel">
+        <h2>Gauss's number trick</h2>
+        <p class="panel-sub">Write the sum forwards, then backwards underneath — and see what every pair has in common.</p>
+        <div id="pairInstruction"></div>
+        <div class="pair-grid-wrap" id="pairGridWrap">
+          <div class="num-row" id="pairForwardRow"></div>
+          <div class="num-row" id="pairReversedRow"></div>
+          <div class="num-row" id="pairSumsRow"></div>
+        </div>
+        <div class="pair-lines" id="pairLines"></div>
+        <div class="step-controls">
+          <button class="secondary-btn" id="pairBackBtn">Back</button>
+          <span id="pairStepIndicator"></span>
+          <button class="primary-btn" id="pairNextBtn">Next</button>
+          <button class="secondary-btn" id="pairRestartBtn">Restart</button>
+        </div>
+      </section>
+
+      <!-- CHALLENGE -->
+      <section id="panel-challenge" class="panel">
+        <h2>Your turn — no counting allowed!</h2>
+        <p class="panel-sub">Use Gauss's trick to work out the answer. Try not to count one by one.</p>
+        <div id="challengeQuestion"></div>
+        <div class="challenge-answer-row">
+          <input type="number" id="challengeInput" placeholder="?">
+          <button class="primary-btn" id="challengeCheckBtn">Check</button>
+        </div>
+        <div class="feedback" id="challengeFeedback"></div>
+        <div id="scoreBoard"></div>
+        <div class="challenge-controls">
+          <button class="secondary-btn" id="revealBtn">Show me why</button>
+          <button class="secondary-btn" id="newChallengeBtn">New question</button>
+        </div>
+        <div id="challengeReveal"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var RODS = ["var(--num1)","var(--num2)","var(--num3)","var(--num4)","var(--num5)",
+              "var(--num6)","var(--num7)","var(--num8)","var(--num9)","var(--num10)"];
+  function colorFor(v){ return RODS[(v-1) % RODS.length]; }
+  function tri(n){ return n*(n+1)/2; }
+
+  var state = { n: 5 };
+
+  /* ---------------- Tabs ---------------- */
+  var tabButtons = document.querySelectorAll(".tab-btn");
+  var panels = document.querySelectorAll(".panel");
+  var nControl = document.getElementById("nControl");
+
+  function activateTab(targetId){
+    tabButtons.forEach(function(b){ b.classList.toggle("active", b.dataset.target === targetId); });
+    panels.forEach(function(p){ p.classList.toggle("active", p.id === targetId); });
+    var showSlider = (targetId === "panel-build" || targetId === "panel-shape" || targetId === "panel-pair");
+    nControl.classList.toggle("visible", showSlider);
+  }
+
+  tabButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){ activateTab(btn.dataset.target); });
+  });
+
+  document.getElementById("startBuildingBtn").addEventListener("click", function(){
+    activateTab("panel-build");
+  });
+
+  /* ---------------- Shared dot-triangle builder ---------------- */
+  function buildDotTriangle(n, opts){
+    opts = opts || {};
+    var dotSize = opts.dotSize || 30;
+    var gap = opts.gap || 8;
+    var animate = opts.animate !== false;
+    var wrap = document.createElement("div");
+    wrap.className = "dot-triangle";
+    wrap.style.gap = gap + "px";
+    for (var i=1; i<=n; i++){
+      var row = document.createElement("div");
+      row.className = "dot-row";
+      row.style.gap = gap + "px";
+      for (var j=1; j<=i; j++){
+        var dot = document.createElement("div");
+        dot.className = "dot" + (animate ? " pop" : "");
+        dot.style.width = dotSize + "px";
+        dot.style.height = dotSize + "px";
+        dot.style.background = colorFor(i);
+        if (animate){ dot.style.animationDelay = ((i-1)*35 + (j-1)*35) + "ms"; }
+        row.appendChild(dot);
+      }
+      wrap.appendChild(row);
+    }
+    return wrap;
+  }
+
+  /* ---------------- Intro gallery ---------------- */
+  function renderGallery(){
+    var gallery = document.getElementById("introGallery");
+    gallery.innerHTML = "";
+    for (var n=1; n<=5; n++){
+      var item = document.createElement("div");
+      item.className = "gallery-item";
+      item.appendChild(buildDotTriangle(n, {dotSize:12, gap:3, animate:false}));
+      var label = document.createElement("p");
+      label.textContent = "T(" + n + ") = " + tri(n);
+      item.appendChild(label);
+      gallery.appendChild(item);
+    }
+  }
+
+  /* ---------------- Build panel ---------------- */
+  function renderBuild(){
+    var container = document.getElementById("dotTriangleContainer");
+    container.innerHTML = "";
+    container.appendChild(buildDotTriangle(state.n));
+
+    var eqEl = document.getElementById("buildEquation");
+    var html = "";
+    for (var i=1; i<=state.n; i++){
+      html += '<span class="chip" style="background:' + colorFor(i) + '">' + i + '</span>';
+      if (i < state.n) html += '<span class="plus">+</span>';
+    }
+    html += '<span class="eq">=</span><span class="result">' + tri(state.n) + '</span>';
+    eqEl.innerHTML = html;
+
+    document.getElementById("buildFormulaStrip").innerHTML =
+      "There are " + state.n + " rows, holding " + tri(state.n) + " blocks in total. " +
+      "Counting each one works, but it gets slow for big triangles — try n = 100! " +
+      "There has to be a quicker way.";
+  }
+
+  /* ---------------- Shape panel (bar model) ---------------- */
+  var SHAPE_UNIT = 30;
+  var shapeCombined = false;
+
+  function renderShapeBase(){
+    shapeCombined = false;
+    var n = state.n;
+    var barRows = document.getElementById("barRows");
+    barRows.innerHTML = "";
+
+    for (var i=1; i<=n; i++){
+      var row = document.createElement("div");
+      row.className = "bar-row";
+
+      var seg1 = document.createElement("div");
+      seg1.className = "bar-seg original";
+      seg1.style.width = (i * SHAPE_UNIT) + "px";
+      seg1.style.background = colorFor(i);
+      seg1.textContent = i;
+
+      var twinVal = n + 1 - i;
+      var seg2 = document.createElement("div");
+      seg2.className = "bar-seg twin";
+      seg2.style.background = colorFor(twinVal);
+      seg2.dataset.width = (twinVal * SHAPE_UNIT);
+      seg2.textContent = twinVal;
+
+      row.appendChild(seg1);
+      row.appendChild(seg2);
+      barRows.appendChild(row);
+    }
+
+    var totalHeight = n * SHAPE_UNIT + (n-1) * 6;
+    document.getElementById("dimLeft").style.height = totalHeight + "px";
+    document.getElementById("dimLeftLabel").textContent = n + " row" + (n===1?"":"s");
+
+    var dimTop = document.getElementById("dimTop");
+    dimTop.classList.remove("show");
+    document.getElementById("dimTopLabel").textContent = "n + 1 = " + (n+1);
+
+    document.getElementById("shapeSummary").style.display = "none";
+    document.getElementById("combineBtn").textContent = "Add the twin triangle";
+  }
+
+  function toggleCombine(){
+    var n = state.n;
+    shapeCombined = !shapeCombined;
+    var twins = document.querySelectorAll("#barRows .bar-seg.twin");
+    var dimTop = document.getElementById("dimTop");
+
+    if (shapeCombined){
+      dimTop.style.width = ((n+1) * SHAPE_UNIT) + "px";
+      dimTop.classList.add("show");
+      twins.forEach(function(seg){ seg.style.width = seg.dataset.width + "px"; });
+      document.getElementById("combineBtn").textContent = "Split them apart";
+      setTimeout(function(){
+        var summary = document.getElementById("shapeSummary");
+        summary.style.display = "block";
+        summary.innerHTML =
+          "<p>Every row is now the same length: <b>n + 1 = " + (n+1) + "</b> blocks wide.</p>" +
+          "<p>" + n + " rows &times; " + (n+1) + " = <b>" + (n*(n+1)) + "</b> blocks altogether.</p>" +
+          "<p>But that rectangle is made of <b>two</b> triangles. One triangle = " + (n*(n+1)) + " &divide; 2 = <b>" + tri(n) + "</b>.</p>";
+      }, 550);
+    } else {
+      twins.forEach(function(seg){ seg.style.width = "0px"; });
+      dimTop.classList.remove("show");
+      document.getElementById("combineBtn").textContent = "Add the twin triangle";
+      document.getElementById("shapeSummary").style.display = "none";
+    }
+  }
+
+  document.getElementById("combineBtn").addEventListener("click", toggleCombine);
+
+  /* ---------------- Pair panel (Gauss's numeric trick) ---------------- */
+  var pairStep = 0;
+  var PAIR_MAX_STEP = 4;
+
+  function renderPairBase(){
+    pairStep = 0;
+    var n = state.n;
+    var wrap = document.getElementById("pairGridWrap");
+    wrap.style.gridTemplateColumns = "repeat(" + n + ", 42px)";
+
+    var forwardRow = document.getElementById("pairForwardRow");
+    forwardRow.innerHTML = "";
+    for (var i=1; i<=n; i++){
+      var box = document.createElement("div");
+      box.className = "num-box";
+      box.style.background = colorFor(i);
+      box.textContent = i;
+      forwardRow.appendChild(box);
+    }
+    document.getElementById("pairReversedRow").innerHTML = "";
+    document.getElementById("pairSumsRow").innerHTML = "";
+    document.getElementById("pairLines").innerHTML = "";
+    updatePairStepUI();
+  }
+
+  function updatePairStepUI(){
+    // Fully rebuild reversed/sums/lines from scratch each time, based on
+    // the current pairStep. This keeps Next/Back simple and reliable.
+    var n = state.n;
+    var instr = document.getElementById("pairInstruction");
+    var reversedRow = document.getElementById("pairReversedRow");
+    var sumsRow = document.getElementById("pairSumsRow");
+    var lines = document.getElementById("pairLines");
+
+    reversedRow.innerHTML = "";
+    sumsRow.innerHTML = "";
+    lines.innerHTML = "";
+
+    if (pairStep === 0){
+      instr.textContent = "Here is the sum 1 + 2 + ... + " + n + ". Tap Next to see Gauss's trick.";
+    }
+
+    if (pairStep >= 1){
+      instr.textContent = "Gauss wrote the same numbers underneath, but backwards.";
+      for (var i=n; i>=1; i--){
+        var box = document.createElement("div");
+        box.className = "num-box reversed";
+        box.style.background = colorFor(i);
+        box.style.animationDelay = ((n-i)*60) + "ms";
+        box.textContent = i;
+        reversedRow.appendChild(box);
+      }
+    }
+
+    if (pairStep >= 2){
+      instr.textContent = "Now add straight down each column — every pair makes the same total!";
+      for (var k=0; k<n; k++){
+        var sbox = document.createElement("div");
+        sbox.className = "num-box sum";
+        sbox.style.animationDelay = (k*60) + "ms";
+        sbox.textContent = (n+1);
+        sumsRow.appendChild(sbox);
+      }
+    }
+
+    if (pairStep >= 3){
+      instr.textContent = "There are " + n + " columns, and each one equals " + (n+1) + ". Multiply to add them all at once.";
+      var p1 = document.createElement("p");
+      p1.innerHTML = n + " columns &times; " + (n+1) + " = " + n + " &times; " + (n+1) + " = <b>" + (n*(n+1)) + "</b>";
+      lines.appendChild(p1);
+    }
+
+    if (pairStep >= 4){
+      instr.textContent = "We used every number twice — once forwards, once backwards — so divide by 2 for the real answer.";
+      var p2 = document.createElement("p");
+      p2.innerHTML = "T(" + n + ") = " + n + "(" + n + "+1) &divide; 2 = " + (n*(n+1)) + " &divide; 2 = <b>" + tri(n) + "</b>";
+      lines.appendChild(p2);
+      spawnConfetti(18);
+      playDing();
+    }
+
+    document.getElementById("pairBackBtn").disabled = (pairStep === 0);
+    document.getElementById("pairNextBtn").disabled = (pairStep === PAIR_MAX_STEP);
+    document.getElementById("pairStepIndicator").textContent = "Step " + (pairStep+1) + " of " + (PAIR_MAX_STEP+1);
+  }
+
+  document.getElementById("pairNextBtn").addEventListener("click", function(){
+    if (pairStep < PAIR_MAX_STEP){ pairStep++; updatePairStepUI(); }
+  });
+  document.getElementById("pairBackBtn").addEventListener("click", function(){
+    if (pairStep > 0){ pairStep--; updatePairStepUI(); }
+  });
+  document.getElementById("pairRestartBtn").addEventListener("click", function(){
+    renderPairBase();
+  });
+
+  /* ---------------- Slider / n control ---------------- */
+  var slider = document.getElementById("nSlider");
+  var nValueLabel = document.getElementById("nValueLabel");
+
+  function setN(v){
+    v = Math.max(1, Math.min(10, v));
+    state.n = v;
+    slider.value = v;
+    nValueLabel.textContent = v;
+    renderBuild();
+    renderShapeBase();
+    renderPairBase();
+  }
+
+  slider.addEventListener("input", function(){ setN(parseInt(slider.value, 10)); });
+  document.getElementById("nMinus").addEventListener("click", function(){ setN(state.n - 1); });
+  document.getElementById("nPlus").addEventListener("click", function(){ setN(state.n + 1); });
+
+  /* ---------------- Challenge panel ---------------- */
+  var challenge = { n: 0, answer: 0, attempts: 0, correct: 0 };
+
+  function newChallenge(){
+    challenge.n = Math.floor(Math.random()*8) + 3; // 3..10
+    challenge.answer = tri(challenge.n);
+    document.getElementById("challengeQuestion").textContent =
+      "What is T(" + challenge.n + ") = 1 + 2 + ... + " + challenge.n + "?";
+    document.getElementById("challengeInput").value = "";
+    var fb = document.getElementById("challengeFeedback");
+    fb.textContent = ""; fb.className = "feedback";
+    document.getElementById("challengeReveal").style.display = "none";
+    document.getElementById("challengeReveal").innerHTML = "";
+  }
+
+  function checkChallenge(){
+    var val = parseInt(document.getElementById("challengeInput").value, 10);
+    var fb = document.getElementById("challengeFeedback");
+    challenge.attempts++;
+    if (val === challenge.answer){
+      challenge.correct++;
+      fb.textContent = "Correct! That's exactly right.";
+      fb.className = "feedback correct";
+      spawnConfetti(24);
+      playDing();
+    } else {
+      fb.textContent = "Not quite. Try pairing 1 with " + challenge.n + ", 2 with " + (challenge.n-1) + ", and so on.";
+      fb.className = "feedback wrong";
+    }
+    updateScore();
+  }
+
+  function updateScore(){
+    document.getElementById("scoreBoard").textContent =
+      challenge.correct + " correct out of " + challenge.attempts + " tries";
+  }
+
+  function revealChallenge(){
+    var el = document.getElementById("challengeReveal");
+    el.style.display = "block";
+    el.innerHTML = "";
+    el.appendChild(buildDotTriangle(challenge.n, {dotSize:16, gap:5, animate:false}));
+    var p = document.createElement("p");
+    p.style.margin = "0";
+    p.innerHTML = "T(" + challenge.n + ") = " + challenge.n + " &times; " + (challenge.n+1) +
+      " &divide; 2 = <b>" + challenge.answer + "</b>";
+    el.appendChild(p);
+  }
+
+  document.getElementById("challengeCheckBtn").addEventListener("click", checkChallenge);
+  document.getElementById("challengeInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter") checkChallenge();
+  });
+  document.getElementById("revealBtn").addEventListener("click", revealChallenge);
+  document.getElementById("newChallengeBtn").addEventListener("click", newChallenge);
+
+  /* ---------------- Confetti & sound ---------------- */
+  var CONFETTI_COLORS = ["#E0473F","#8FC93E","#A15FC9","#F0BD3C","#2E7D4F","#3B76C9","#EE8B2A"];
+
+  function spawnConfetti(count){
+    for (var i=0; i<count; i++){
+      (function(){
+        var el = document.createElement("div");
+        el.className = "confetti";
+        el.style.left = (Math.random()*100) + "vw";
+        el.style.background = CONFETTI_COLORS[Math.floor(Math.random()*CONFETTI_COLORS.length)];
+        el.style.animationDuration = (0.9 + Math.random()*0.9) + "s";
+        el.style.animationDelay = (Math.random()*0.15) + "s";
+        el.style.borderRadius = (Math.random() > 0.5) ? "50%" : "2px";
+        document.body.appendChild(el);
+        setTimeout(function(){ el.remove(); }, 2200);
+      })();
+    }
+  }
+
+  function playDing(){
+    try{
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(880, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime+0.15);
+      g.gain.setValueAtTime(0.2, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.4);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime+0.4);
+    }catch(e){}
+  }
+
+  /* ---------------- Init ---------------- */
+  renderGallery();
+  setN(5);
+  newChallenge();
+
+})();
+</script>
+</body>
+</html>
